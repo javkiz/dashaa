@@ -99,7 +99,7 @@ tr.sel td{background:rgba(47,127,224,.16)}
 <script>
 {
 const D=JSON.parse(document.getElementById("data").textContent);const X=D.extra;
-const ST={"К-1":"ГСӨ","К-2":"ГСӨ","К-3":"ГСӨ","XCMG-4":"ГСӨ","XCMG-9":"ГСӨ","К-7":"ТТӨ","К-8":"ТТӨ","К-10":"ТТӨ","XCMG-11":"ТТӨ","SANY-12":"ТТӨ","SANY-13":"ТТӨ","SANY-14":"ТТӨ","XCMG-6":"ГСӨ"};
+const ST={"К-1":"ГСӨ","К-2":"ГСӨ","К-3":"ГСӨ","XCMG-4":"ГСӨ","XCMG-9":"ГСӨ","К-7":"ТТӨ","К-8":"ТТӨ","К-10":"ТТӨ","XCMG-11":"ТТӨ","SANY-12":"ТТӨ","SANY-13":"ТТӨ","SANY-14":"ТТӨ","XCMG-6":"ГСӨ"},RENT=new Set(["XCMG-6","SANY-13","SANY-14"]);
 const MN=["","1-р","2-р","3-р","4-р","5-р","6-р","7-р","8-р","9-р","10-р","11-р","12-р"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Math.round(n).toLocaleString("en-US").replace(/,/g," ");
@@ -108,7 +108,7 @@ const $=id=>document.getElementById(id);
 const machs=D.mach.map(m=>m[0]);const LF=D.extra.lifts;
 function inScope(m){return (SEL==="all"||SEL===m)&&(STN==="all"||ST[m]===STN);}
 function renderSide(){
-  $("mlist").innerHTML=`<button class="mb" data-m="all" aria-pressed="${SEL==="all"}">Бүх техник <small>${machs.length}</small></button>`+machs.map(m=>`<button class="mb" data-m="${esc(m)}" aria-pressed="${SEL===m}">${esc(m)} <small>${esc(ST[m])}</small></button>`).join("");
+  $("mlist").innerHTML=`<button class="mb" data-m="all" aria-pressed="${SEL==="all"}">Бүх техник <small>${machs.length}</small></button>`+machs.map(m=>`<button class="mb" data-m="${esc(m)}" aria-pressed="${SEL===m}">${esc(m)} <small>${esc(RENT.has(m)?"Түрээс":ST[m])}</small></button>`).join("");
 }
 function count(el,to,dec){const t0=performance.now(),d=900;const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=dec?(to*e).toFixed(dec):fmt(to*e);if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
 function render(){
@@ -116,7 +116,7 @@ function render(){
   const mrows=D.mach.filter(m=>inScope(m[0]));
   const fuel=rows.reduce((a,r)=>a+r[2],0),mh=rows.reduce((a,r)=>a+r[3],0);
   const full=SEL==="all"&&STN==="all";const ty=mrows.reduce((a,m)=>a+m[9],0);const LF=X.lifts;const lf=mrows.reduce((a,m)=>a+(LF[m[0]]?LF[m[0]][1]:0),0);const tn=mrows.reduce((a,m)=>a+(LF[m[0]]&&LF[m[0]][2]?LF[m[0]][2]:0),0);const vio=X.viol.filter(x=>(SEL==="all"||x[2]===SEL)&&(STN==="all"||x[1]===STN));const tu=mrows.reduce((a,m)=>a+m[2],0),rep=mrows.reduce((a,m)=>a+m[6],0),open=mrows.reduce((a,m)=>a+m[7],0);
-  $("ttl").textContent=SEL==="all"?(STN==="all"?"Чингэлэг ачигч техникийн ашиглалт":STN+" өртөөний техник"):SEL+" · "+ST[SEL];
+  $("ttl").textContent=SEL==="all"?(STN==="all"?"Чингэлэг ачигч техникийн ашиглалт":STN+" өртөөний техник"):SEL+" · "+ST[SEL]+(RENT.has(SEL)?" · Түрээс":"");
   $("sub").textContent="2026 он · Гайхамын түлш, мото цаг 2–11-р сар (11-р сар 1–27) · ТҮ, засвар 01.01–12.02";
   const k=[["Ажилласан мото цаг",mh,0,"м/ц"],["Зарцуулсан түлш",fuel,0,"л · "+(fuel*0.84/1000).toFixed(1)+" тн"],["Дундаж зарцуулалт",mh?fuel/mh:0,1,"л / м.ц"],["Техникийн үйлчилгээ",tu,0,"удаа"],["Засвар (ТҮ-гүй)",rep+(full?X.sa.rep:0),0,"удаа · нээлттэй "+(open+(full?X.sa.open:0))+(full?" · СА "+X.sa.rep+" орсон":"")],["Дугуй сольж угсарсан",full?X.tyre.total:ty,0,full?"ш · техникээр "+X.tyre.bymach+" + дахин угсарсан "+X.tyre.refit:"ш (техникээр бүртгэсэн)"],["Өргөлт (нийт)",lf,0,"ашиглалтад орсноос · самбарын сүүлийн тоогоор"],["Өргөсөн жин",tn,0,"тн · ашиглалтад орсноос хойш · XCMG-ийн самбар нийт тонн тоолдоггүй тул XCMG-ийн өргөсөн тонн нэмэгдээгүй"]];
   $("kpis").innerHTML=k.map(([l,v,d,u],i)=>`<div class="card kpi land${v===null?" na":""}" style="animation-delay:${.08+i*.04}s"><span>${esc(l)}</span><b${l.startsWith("Өргө")?' style="color:var(--amb)"':""} data-v="${v??""}" data-d="${d}">${v===null?"—":"0"}</b><span>${esc(u)}</span></div>`).join("");
