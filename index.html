@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Техникийн ашиглалт 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: operations room screen for a container-loader fleet — calm, dense, exact
+   IDEA: a control-room glass panel over a dark yard at night
+   PICTURE: the monthly moto-hour/fuel chart, large, with the machine you pick highlighted
+   COLOUR and TYPE: deep slate glass, signal red accent (MTZ), amber for fuel, lime for "ok"; Overpass
+   LAYOUT: sidebar of machines, header KPIs, main chart, then per-machine table and repairs heatmap */
+:root{color-scheme:dark;--bg:#0f151b;--glass:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--ink:#eef2f5;--mute:#a3b0bb;--red:#e2363c;--amb:#f2b33d;--lime:#b6ef3a;--blue:#5aa9ff;--acc:#2f7fe0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#24323f 0,transparent 60%),radial-gradient(900px 600px at -10% 110%,#2a1d22 0,transparent 55%),var(--bg);color:var(--ink);font:15px/1.5 Overpass,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;padding:16px;max-width:1440px;margin:0 auto}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+aside{position:sticky;top:68px;align-self:start;display:grid;gap:10px}
+.brand{display:flex;gap:10px;align-items:center}.brand i{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;font-style:normal;font-weight:800}
+.brand b{display:block;line-height:1.1}.brand span{font-size:12px;color:var(--mute)}
+.sec{font-size:11px;color:var(--mute);letter-spacing:.06em;margin:8px 0 2px}
+.mb{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;padding:7px 10px;border-radius:10px;cursor:pointer;min-height:36px;text-align:left}
+.mb:hover{background:rgba(255,255,255,.06)}.mb[aria-pressed=true]{background:var(--acc);color:#fff}
+.mb small{font-size:11px;color:inherit;opacity:.7}
+main{display:grid;gap:16px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+h1{font-size:clamp(24px,3vw,34px);margin:0;line-height:1.05}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+.seg{display:flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mute)}.kpi em{font-style:normal;font-size:12px;font-weight:700}
+.kpi.na b{color:var(--mute);font-size:18px}
+.row2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+h2{font-size:17px;margin:0 0 12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+h2 small{font-size:12px;color:var(--mute);font-weight:400}
+.fig{position:relative;height:300px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.ring{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+.ring svg{width:120px;height:120px}
+.lst{display:grid;gap:8px}.li{display:grid;grid-template-columns:70px 1fr 56px;gap:8px;align-items:center;font-size:13px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:600;font-size:12px}
+tr.sel td{background:rgba(47,127,224,.16)}
+.scroll{overflow-x:auto}.fzh{max-height:75vh;overflow:auto}.fzh table{border-collapse:separate;border-spacing:0}.fzh thead th{position:sticky;top:0;background:#1b242d;z-index:2}
+.pill{font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px}
+.ok{background:rgba(182,239,58,.15);color:var(--lime)}.warn{background:rgba(242,179,61,.15);color:var(--amb)}.bad{background:rgba(226,54,60,.18);color:#ff7b7f}
+.hm td{text-align:center;padding:5px 4px;font-variant-numeric:tabular-nums}.hm td:first-child{text-align:left}
+.note{font-size:12px;color:var(--mute)}
+.land{opacity:0;transform:translateY(22px) scale(.985);animation:land .7s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes land{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.land{animation:none;opacity:1;transform:none}}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static}.mlist{display:flex;flex-wrap:wrap;gap:4px}.mb{width:auto}.row2{grid-template-columns:1fr}}
+.fz{max-height:70vh;overflow:auto}.fz .ops{flex-wrap:nowrap}.fz table{border-collapse:separate;border-spacing:0}.fz thead th{position:sticky;top:0;background:#1b242d;z-index:2}.fz td:first-child,.fz th:first-child{position:sticky;left:0;background:#1b242d;z-index:1;font-weight:700}.fz thead th:first-child{z-index:3}.fz tr.sel td:first-child{background:#3a2226}
+#tbl td:has(.ops){white-space:normal;min-width:290px}#tbl .ops{flex-wrap:wrap}td:first-child,th:first-child{font-variant-numeric:normal}#tbl td{vertical-align:middle}tbody tr:hover td{background:rgba(255,255,255,.03)}@media(min-width:900px){.kpis .kpi:nth-child(9):last-child{grid-column:span 2}.kpis .kpi:nth-child(8):last-child{grid-column:span 3}}#tt td:last-child{min-width:280px}
+.cols{display:flex;gap:14px;align-items:flex-end;height:190px;padding-top:6px}.col{flex:1;max-width:90px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}.col b{font-size:14px}.col span{font-size:12px;color:var(--mute)}.cbar{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(255,255,255,.04);border-radius:8px 8px 0 0;overflow:hidden}.cbar i{display:block;width:100%}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:8px 16px;background:rgba(15,21,27,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}.tabs button{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}.ops{display:flex;flex-wrap:wrap;gap:4px}.ops button,.opb{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-size:12px;padding:3px 8px;border-radius:99px;cursor:pointer;text-align:left}.ops button:hover,.opb:hover{border-color:var(--red)}
+</style>
+</head>
+<body>
+<nav class="tabs"><button data-t="tech" aria-pressed="true">Техник</button></nav>
+<div id="tab-hr" hidden><iframe id="hrf" title="Хүний нөөц" style="width:100%;height:calc(100vh - 56px);border:0;display:block"></iframe></div>
+<div id="tab-tech"><div class="app">
+<aside class="card land">
+  <div class="brand"><i>МТЗ</i><div><b>Техникийн самбар</b><span>Чингэлэг ачигч · 2026</span></div></div>
+  <div class="sec">ТЕХНИК</div>
+  <div class="mlist" id="mlist"></div>
+  <div class="sec">ӨРТӨӨ</div>
+  <div class="seg" id="st"><button data-s="all" aria-pressed="true">Бүгд</button><button data-s="ГСӨ">ГСӨ</button><button data-s="ТТӨ">ТТӨ</button></div>
+  <p class="note" style="margin:10px 2px 0">Эх сурвалж: Гайхам (түлш, мото цаг, 02–11.27), техникийн бүртгэл (ТҮ, засвар, 01.01–12.02).</p>
+</aside>
+<main>
+  <div class="top land" style="animation-delay:.05s">
+    <div><h1 id="ttl">Флотын ашиглалт</h1><p class="sub" id="sub"></p></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <section class="card land" style="animation-delay:.23s"><h2>Техникийн төлөв <small id="ttsub"></small></h2><div class="scroll"><table id="tt"></table></div></section>
+  <section class="card land" style="animation-delay:.22s"><h2>Хоногийн ачилт, буулгалт <small id="dlsub"></small></h2><table id="dlw"></table></section>
+  <div class="row2">
+    <section class="card land" style="animation-delay:.25s"><h2>Сар бүрийн мото цаг ба түлш <small><span style="color:var(--blue)">■</span> мото цаг · <span style="color:var(--amb)">●</span> түлш (л)</small></h2><div class="fig"><svg id="ch"></svg></div></section>
+    <section class="card land" style="animation-delay:.32s"><h2>Түлшний зарцуулалт <small>л / мото цаг</small></h2><div class="lst" id="eff"></div></section>
+  </div>
+    <section class="card land" style="animation-delay:.4s"><h2>Техник тус бүр <small>ТҮ хүртэл үлдсэн м/ц</small></h2><div class="scroll fzh"><table id="tbl"></table></div><p class="note" style="margin:8px 0 0">* Өргөлт, тонн: техникийн самбарын тоолуураар ашиглалтад орсноос хойш нийт. К-1, К-2, К-3, XCMG-4, XCMG-6, XCMG-9, XCMG-11, SANY-12 — 2026.12.02–03-ны самбарын зургаар; К-7, К-8, К-10, SANY-13, SANY-14 — 2026.08.21-ний байдлаар (Зэст экспресс ХХК-ийн тодруулга), шинэчлэгдээгүй. SANY-12-ын өргөлт нь өргөсөн чингэлгийн тоо («Total container»). XCMG өргөсөн жинг хадгалдаггүй. Өнгө: нийт тонн <span class="pill bad">4 сая+ (хэт их)</span>; эсвэл мото цагтаа харьцуулахад их; тн/м.ц ба тн/өргөлтийг Kalmar-уудын дундажтай харьцуулна (Kalmar өөрийгөө оруулахгүй) — <span class="pill bad">10%+ их</span> <span class="pill warn">5–10% их</span> <span class="pill ok">хэвийн</span>; «Бусад брэндээс» — өөр брэндийн техникүүдийн нэгдсэн дундажтай харьцуулсан хувь (+ илүү, − дутуу). XCMG тонн тоолдоггүй тул тн/м.ц-ийг Kalmar ↔ SANY хооронд харьцуулна.</p></section>
+  <section class="card land" style="animation-delay:.42s"><h2>Брэндээр харьцуулалт <small>ашиглалтад орсноос самбарын сүүлийн тоогоор</small></h2><div class="scroll"><table id="brand"></table></div><p class="note" id="brandn" style="margin:8px 0 0"></p></section>
+  <div class="row2">
+    <section class="card land" style="animation-delay:.46s"><h2>Засвар системээр <small>2026, ТҮ-гүй</small></h2><div class="scroll"><table class="hm" id="hm"></table></div></section>
+  </div>
+  <section hidden class="card land" style="animation-delay:.47s"><h2>СКМ зөрчил <small id="vsub"></small></h2><div class="row2" style="gap:20px"><div><div class="sec" style="margin:0 0 6px">ОПЕРАТОРООР (дарахад хүний карт нээгдэнэ)</div><div class="lst" id="vop"></div></div><div><div class="sec" style="margin:0 0 6px">БАГААР</div><div class="lst" id="vteam"></div></div></div><div class="sec" style="margin:18px 0 8px">САР БҮРЭЭР</div><div id="vmon" class="cols"></div></section>
+  <section class="card land" style="animation-delay:.48s"><h2>ТҮ-ийн тос, шингэний зарцуулалт <small>өөрийн парк, жилийн батлагдсантай харьцуулсан</small></h2><div class="lst" id="fl"></div><p class="note" id="tun"></p></section>
+  <p class="note land" style="animation-delay:.5s">XCMG-6 (түрээс), SANY-13, SANY-14 Гайхамд холбогдоогүй.</p>
+</main>
+</div>
+</div><script id="hrsrc" type="text/plain"></script>
+<script id="data" type="application/json">{"monthly": [["02", "К-7", 2082, 215.4, 60], ["02", "К-10", 3640, 278.3, 48], ["02", "К-8", 1439, 144.8, 55], ["02", "К-3", 4301, 258.0, 25], ["02", "XCMG-9", 4704, 286.5, 27], ["02", "К-1", 4512, 283.4, 26], ["02", "К-2", 744, 52.8, 42], ["02", "XCMG-11", 1552, 197.4, 72], ["02", "XCMG-4", 3866, 254.6, 31], ["02", "SANY-12", 3327, 317.2, 57], ["03", "К-7", 5134, 399.7, 42], ["03", "К-10", 5533, 393.0, 41], ["03", "К-8", 3656, 214.7, 31], ["03", "К-3", 2861, 203.2, 31], ["03", "XCMG-9", 6395, 390.2, 32], ["03", "К-1", 7813, 493.9, 27], ["03", "К-2", 6521, 355.9, 27], ["03", "XCMG-11", 2861, 247.3, 52], ["03", "XCMG-4", 6828, 468.0, 34], ["03", "SANY-12", 2263, 179.6, 45], ["04", "К-7", 4934, 350.7, 34], ["04", "К-10", 5359, 324.9, 28], ["04", "К-8", 3979, 231.5, 20], ["04", "К-3", 6516, 405.0, 24], ["04", "XCMG-9", 6272, 358.6, 23], ["04", "К-1", 6213, 374.2, 22], ["04", "К-2", 692, 45.0, 35], ["04", "XCMG-11", 1141, 87.8, 46], ["04", "XCMG-4", 413, 43.9, 42], ["04", "SANY-12", 4695, 305.9, 31], ["05", "К-7", 4924, 302.1, 25], ["05", "К-10", 6587, 389.3, 25], ["05", "К-8", 3609, 215.8, 23], ["05", "К-3", 9185, 513.9, 22], ["05", "XCMG-9", 8542, 463.8, 19], ["05", "К-1", 7092, 404.9, 20], ["05", "К-2", 7853, 407.8, 21], ["05", "XCMG-11", 1446, 112.2, 45], ["05", "XCMG-4", 138, 18.1, 13], ["05", "SANY-12", 5464, 345.3, 23], ["06", "К-7", 187, 16.1, 57], ["06", "К-10", 7230, 414.9, 22], ["06", "К-8", 5026, 314.7, 26], ["06", "К-3", 9338, 535.2, 22], ["06", "XCMG-9", 7705, 419.2, 24], ["06", "К-1", 6096, 390.5, 29], ["06", "К-2", 10374, 531.1, 18], ["06", "XCMG-11", 6250, 394.8, 28], ["06", "XCMG-4", 5211, 326.6, 27], ["06", "SANY-12", 3495, 220.1, 28], ["07", "К-7", 5915, 336.1, 20], ["07", "К-10", 8652, 411.3, 18], ["07", "К-8", 0, 0.2, 55], ["07", "К-3", 8488, 517.7, 24], ["07", "XCMG-9", 8282, 464.4, 27], ["07", "К-1", 1131, 102.2, 38], ["07", "К-2", 9301, 513.7, 20], ["07", "XCMG-11", 4512, 243.5, 22], ["07", "XCMG-4", 7771, 474.4, 27], ["07", "SANY-12", 3125, 170.3, 21], ["08", "К-7", 5108, 294.8, 19], ["08", "К-10", 5901, 290.8, 16], ["08", "К-8", 1, 0.0, 100], ["08", "К-3", 6637, 397.6, 25], ["08", "XCMG-9", 8005, 455.2, 27], ["08", "К-1", 4922, 346.4, 30], ["08", "К-2", 6597, 394.8, 26], ["08", "XCMG-11", 4419, 249.0, 24], ["08", "XCMG-4", 8485, 509.7, 27], ["08", "SANY-12", 2411, 116.4, 23], ["09", "К-7", 3489, 184.2, 11], ["09", "К-10", 2517, 114.5, 16], ["09", "К-8", 1, 0.1, 100], ["09", "К-3", 4838, 299.3, 27], ["09", "XCMG-9", 2698, 179.4, 36], ["09", "К-1", 2712, 170.9, 33], ["09", "К-2", 4397, 243.5, 24], ["09", "XCMG-11", 1863, 96.4, 28], ["09", "XCMG-4", 5320, 307.1, 32], ["09", "SANY-12", 3096, 147.3, 16], ["10", "К-7", 4387, 234.4, 17], ["10", "К-10", 225, 14.0, 48], ["10", "К-8", 2999, 136.0, 16], ["10", "К-3", 4964, 282.1, 24], ["10", "XCMG-9", 4773, 264.3, 26], ["10", "К-1", 2187, 191.9, 45], ["10", "К-2", 1529, 102.4, 36], ["10", "XCMG-11", 3981, 208.7, 18], ["10", "XCMG-4", 5876, 294.5, 28], ["10", "SANY-12", 2424, 133.3, 24], ["11", "К-7", 2855, 161.4, 21], ["11", "К-10", 0, 0.0, 100], ["11", "К-8", 4875, 224.4, 16], ["11", "К-3", 3360, 188.2, 27], ["11", "XCMG-9", 3992, 221.0, 28], ["11", "К-1", 1756, 155.9, 36], ["11", "К-2", 4023, 219.2, 27], ["11", "XCMG-11", 3645, 235.5, 34], ["11", "XCMG-4", 3777, 217.6, 34], ["11", "SANY-12", 1199, 76.2, 45]], "mach": [["К-1", 11110, 6, 8, 4, 1, 13, 1, 3, 2, "2026-11-13", "ТҮ-2", 11495, -385, 0], ["К-2", 5999, 3, 16, 4, 0, 20, 1, 1, 6, "2026-11-10", "ТҮ-2", 6282, -283, 0], ["К-3", 8881, 6, 10, 4, 0, 14, 2, 2, 8, "2026-10-16", "ТҮ-2", 8936, -55, 1], ["К-7", 10277, 7, 26, 6, 1, 33, 6, 2, 6, "2026-10-26", "ТҮ-2", 10394, -117, 1], ["К-8", 9325, 3, 26, 6, 2, 34, 0, 2, 6, "2026-10-16", "ТҮ-1", 9490, -165, 0], ["К-10", 10013, 7, 16, 4, 1, 21, 3, 0, 0, "2026-10-04", "ТҮ-2", 10451, -438, 0], ["XCMG-4", 10060, 3, 12, 3, 0, 15, 2, 2, 8, "2026-11-12", "ТҮ-2", 10373, -313, 2], ["XCMG-6", 8299, 3, 9, 4, 0, 13, 0, 2, 4, "2026-08-18", "ТҮ-3 (08.18 хийсэн)", null, null, 0], ["XCMG-9", 9907, 4, 17, 4, 0, 21, 2, 8, 10, "2026-11-10", "ТҮ-2", 10152, -245, 2], ["XCMG-11", 8402, 5, 15, 5, 0, 20, 3, 2, 4, "2026-10-04", "ТҮ-2", 8453, -51, 3], ["SANY-12", 8667, 4, 16, 4, 0, 20, 4, 5, 10, "2026-10-04", "ТҮ-2", 8941, -274, 1], ["SANY-13", 1594, 4, 11, 4, 0, 15, 0, 4, 6, "2026-08-18", "ТҮ-1", 1686, -92, 1], ["SANY-14", 4227, 4, 15, 5, 0, 20, 1, 4, 7, "2026-08-19", "ТҮ-1", 4347, -120, 0]], "cols": ["К-1", "К-2", "К-3", "К-7", "К-8", "К-10", "XCMG-4", "XCMG-6", "XCMG-9", "XCMG-11", "SANY-12", "SANY-13", "SANY-14"], "sys": {"Хөдөлгүүр": [5, 4, 5, 12, 12, 5, 5, 5, 8, 5, 9, 7, 11], "Гидравлик": [2, 0, 0, 2, 1, 1, 2, 1, 2, 2, 3, 3, 3], "Цахилгаан": [0, 3, 2, 6, 4, 2, 2, 3, 1, 5, 3, 3, 4], "Трансмисс": [0, 2, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0], "Залуур": [0, 5, 0, 2, 2, 1, 0, 0, 0, 2, 1, 0, 0], "Спрейдер": [4, 3, 4, 4, 5, 5, 2, 2, 4, 1, 2, 1, 0], "Сум / өргөх": [1, 0, 0, 3, 6, 2, 0, 0, 0, 0, 0, 0, 0], "Дугуй": [1, 0, 0, 1, 2, 2, 2, 0, 1, 3, 1, 1, 2], "Тоормос": [0, 2, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0], "Кондишн": [2, 1, 1, 2, 1, 2, 1, 1, 4, 1, 0, 1, 2], "Кабин / их бие": [0, 0, 1, 1, 3, 1, 1, 0, 1, 0, 1, 0, 0]}, "extra": {"lifts": {"К-1": [11112, 266403, 5655000], "К-7": [9603, 207753, 4753557], "К-8": [8892, 207221, 4296936], "К-10": [9790, 223282, 5250000], "К-2": [5999, 145910, 3489000], "К-3": [8881, 219369, 5450000], "XCMG-9": [9907, 200273, null], "XCMG-4": [10060, 229841, null], "XCMG-11": [8402, 166890, null], "XCMG-6": [8299, 156917, null], "SANY-12": [8667, 127677, 1935330], "SANY-13": [1203, 28614, 460183], "SANY-14": [3867, 71970, 1293091]}, "sa": {"rep": 3, "open": 1}, "tyre": {"bymach": 77, "refit": 51, "total": 128, "note": "Ч.Жавхлан 11.17-нд 124 баталсан + К-3 11.21-нд 4"}, "tu": {"own": 48, "rent": 11, "split": [["Kalmar (6)", 15, 11, 6], ["XCMG (3)", 7, 1, 4], ["SANY-12 (1)", 2, 1, 1]]}, "fluids": [["Хөдөлгүүрийн тос", 1920, 4760], ["Гидрийн шингэн", 10362, 28224], ["Хропны шингэн", 2016, 5184], ["Тап тос", 1170, 3240], ["Тоормосны шингэн", 600, 1800], ["Антифриз", 0, 600]], "ops": {"К-2": ["Х.Эрдэнэбаатар", "Б.Жамъяндорж", "А.Мягмардорж"], "К-3": ["Э.Энхтүвшин", "А.Мягмардорж", "Н.Батсайхан"], "XCMG-9": ["А.Тэгш-эрдэнэ", "В.Лувсанцэрэн", "Б.Баттөр"], "XCMG-6": ["Э.Тэгшжаргал", "У.Нэмэх", "Э.Хүрэлцөгц", "Х.Чингэс"], "SANY-13": ["Ч.Батбаяр", "Б.Мөнхжаргал"], "К-1": ["Н.Ганбат", "Б.Жамъяндорж", "Б.Туваан", "Г.Отгонтөгс", "Л.Баярсайхан"], "XCMG-4": ["А.Золбоот", "Н.Манал"], "К-7": ["Э.Энх-дэлгэр", "Б.Нямгариг", "Б.Гантулга"], "SANY-12": ["Н.Гантулга", "Л.Даваажаргал", "М.Гантулга", "Т.Мөнхчулуун"], "К-10": ["С.Мөнхбаяр", "Э.Бат-Амгалан", "Б.Батжаргал"], "XCMG-11": ["С.Отгонбаяр", "С.Пунцагчарив", "Д.Осор"], "К-8": ["Ц.Мөнх-од"], "SANY-14": ["Б.Ганмягмар"]}, "viol": [], "daily": {"period": "2026.12.02 06:00 – 12.03 06:00", "wag": [["ТТӨ", 262, 220], ["ГСӨ", 264, 158]], "plan": [["Чайна энержи (ЧЭКН)", 428596.66, 31854.1], ["ЭТТ", 15898.5, 3357.25], ["ОНТТ", 22694.96, 0], ["ЭР + ХНД", 114032.89, 0], ["ЭР Бодь", 19424.19, 0], ["Нийт ТТӨ–ГСӨ", 600647.2, 35211.35]], "note": "Төлөвлөгөө биелээгүй шалтгаан (мэдээнээс): хилийн татан авалт муу, хоосон чингэлэг дутагдаж ачилт, буулгалтын талбай ачаатай чингэлгээр дүүрсэн. Хил 11-р сард 6 өдөр амарсан; 12.02-нд хилээр 180 т/х гарсан."}, "tto": {"src": {"ТТӨ": "ТТӨ терминал 2-р ээлж, 12.03 08:00 (ААВХ З.Номин-Эрдэнэ) · СКМ: мэдээнд бичигдээгүй тул 5-р багийн техник хуваарилалтаар; К-7, К-10-д хуваарилсан хүн 5-р багт байхгүй", "ГСӨ": "ГСӨ ШАТ 2-р ээлж, 12.02 18:00–06:00 (ААВХ Б.Ариунбат)"}, "rows": [["К-1", 11110, 7, "382 л", "ГСӨ ШАТ", "Спрейдерийн сум цуурсан — зөвхөн хоосон чингэлэг өргөнө. Шинэ сум Ганцмодны боомтод, гаальд. 12.06–07-нд солих ажлыг эхлүүлэхээр төлөвлөсөн", 1, "ГСӨ", 90, "Г.Отгонтөгс", null], ["К-2", 5999, 7, "305 л", "ГСӨ ШАТ", "Хэвийн ажилласан", 0, "ГСӨ", 110, "Б.Мөнх-эрдэнэ", null], ["К-3", 8881, 7, "280 л", "ГСӨ ШАТ", "Хэвийн ажилласан", 0, "ГСӨ", 157, "Г.Ангараг", null], ["XCMG-4", 10060, 6, "46%", "ГСӨ ШАТ", "Хэвийн ажилласан", 0, "ГСӨ", 120, "Х.Чингэс", "Хроп засварлаад 2,036 м/ц"], ["XCMG-9", 9907, 6, "44%", "ЦЦӨ", "Хэвийн ажилласан", 0, "ГСӨ", 110, "Б.Сайнхүү", null], ["XCMG-6", 8299, null, "60%", "ГСӨ", "Ажиллаагүй — түрээс, зогссон", 0, "ГСӨ", null, null, null], ["К-7", 10277, null, "417 л", "ТАТ", "Хөөх помп эвдэрсэн. Хотод засварлуулж, 2 сэлбэгийн хамт ээлжээр хүргүүлсэн — угсарч байна", 1, "ТТӨ", null, null, "Сум солиод 1,199 м/ц"], ["К-8", 9325, 8, "240 л", "ТАТ", "Хэвийн ажилласан", 0, "ТТӨ", null, "Ц.Мөнх-од", "Сум засварлаад 375 м/ц"], ["К-10", 10013, null, "485 л", "8-р зам", "Сумны гагнуур цуурсан. Шинэ сум Ганцмодны боомтод, гаальд. 12.06–07-нд солих ажлыг эхлүүлэхээр төлөвлөсөн", 1, "ТТӨ", null, null, null], ["XCMG-11", 8402, 3, "412 л", "ТАТ", "12.02 22:30-д бөглөрч унтарсан — босоо труба, штуцерыг цэвэрлэж 12.03 11:28-д ажилд гарсан (зогсолт ≈13 цаг)", 0, "ТТӨ", null, "С.Пунцагчарив", null], ["SANY-12", 8667, 9, "242 л", "8-р зам", "Ажиллаагүй. Сэлбэг худалдан авах хүртэл 2 эвдрэлийг тухай бүр засварлаж ажиллуулж байна", 0, "ТТӨ", null, "М.Гантулга", null], ["SANY-13", 1594, null, "329 л", "ТАТ", "Түрээсийн техник — зогсоосон, халаасан", 0, "ТТӨ", null, null, null], ["SANY-14", 4227, null, "416 л", "ТАТ", "Түрээсийн техник — зогсоосон, халаасан", 0, "ТТӨ", null, null, null]]}}}</script>
+<script>
+{
+const D=JSON.parse(document.getElementById("data").textContent);const X=D.extra;
+const ST={"К-1":"ГСӨ","К-2":"ГСӨ","К-3":"ГСӨ","XCMG-4":"ГСӨ","XCMG-9":"ГСӨ","К-7":"ТТӨ","К-8":"ТТӨ","К-10":"ТТӨ","XCMG-11":"ТТӨ","SANY-12":"ТТӨ","SANY-13":"ТТӨ","SANY-14":"ТТӨ","XCMG-6":"Түрээс"};
+const MN=["","1-р","2-р","3-р","4-р","5-р","6-р","7-р","8-р","9-р","10-р","11-р","12-р"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Math.round(n).toLocaleString("en-US").replace(/,/g," ");
+let SEL="all",STN="all";
+const $=id=>document.getElementById(id);
+const machs=D.mach.map(m=>m[0]);const LF=D.extra.lifts;
+function inScope(m){return (SEL==="all"||SEL===m)&&(STN==="all"||ST[m]===STN);}
+function renderSide(){
+  $("mlist").innerHTML=`<button class="mb" data-m="all" aria-pressed="${SEL==="all"}">Бүх техник <small>${machs.length}</small></button>`+machs.map(m=>`<button class="mb" data-m="${esc(m)}" aria-pressed="${SEL===m}">${esc(m)} <small>${esc(ST[m])}</small></button>`).join("");
+}
+function count(el,to,dec){const t0=performance.now(),d=900;const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=dec?(to*e).toFixed(dec):fmt(to*e);if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
+function render(){
+  const rows=D.monthly.filter(r=>inScope(r[1]));
+  const mrows=D.mach.filter(m=>inScope(m[0]));
+  const fuel=rows.reduce((a,r)=>a+r[2],0),mh=rows.reduce((a,r)=>a+r[3],0);
+  const full=SEL==="all"&&STN==="all";const ty=mrows.reduce((a,m)=>a+m[9],0);const LF=X.lifts;const lf=mrows.reduce((a,m)=>a+(LF[m[0]]?LF[m[0]][1]:0),0);const tn=mrows.reduce((a,m)=>a+(LF[m[0]]&&LF[m[0]][2]?LF[m[0]][2]:0),0);const vio=X.viol.filter(x=>(SEL==="all"||x[2]===SEL)&&(STN==="all"||x[1]===STN));const tu=mrows.reduce((a,m)=>a+m[2],0),rep=mrows.reduce((a,m)=>a+m[6],0),open=mrows.reduce((a,m)=>a+m[7],0);
+  $("ttl").textContent=SEL==="all"?(STN==="all"?"Чингэлэг ачигч техникийн ашиглалт":STN+" өртөөний техник"):SEL+" · "+ST[SEL];
+  $("sub").textContent="2026 он · Гайхамын түлш, мото цаг 2–11-р сар (11-р сар 1–27) · ТҮ, засвар 01.01–12.02";
+  const k=[["Ажилласан мото цаг",mh,0,"м/ц"],["Зарцуулсан түлш",fuel,0,"л · "+(fuel*0.84/1000).toFixed(1)+" тн"],["Дундаж зарцуулалт",mh?fuel/mh:0,1,"л / м.ц"],["Техникийн үйлчилгээ",tu,0,"удаа"],["Засвар (ТҮ-гүй)",rep+(full?X.sa.rep:0),0,"удаа · нээлттэй "+(open+(full?X.sa.open:0))+(full?" · СА "+X.sa.rep+" орсон":"")],["Дугуй сольж угсарсан",full?X.tyre.total:ty,0,full?"ш · техникээр "+X.tyre.bymach+" + дахин угсарсан "+X.tyre.refit:"ш (техникээр бүртгэсэн)"],["Өргөлт (нийт)",lf,0,"ашиглалтад орсноос · самбарын сүүлийн тоогоор"],["Өргөсөн жин",tn,0,"тн · ашиглалтад орсноос хойш · XCMG-ийн самбар нийт тонн тоолдоггүй тул XCMG-ийн өргөсөн тонн нэмэгдээгүй"]];
+  $("kpis").innerHTML=k.map(([l,v,d,u],i)=>`<div class="card kpi land${v===null?" na":""}" style="animation-delay:${.08+i*.04}s"><span>${esc(l)}</span><b${l.startsWith("Өргө")?' style="color:var(--amb)"':""} data-v="${v??""}" data-d="${d}">${v===null?"—":"0"}</b><span>${esc(u)}</span></div>`).join("");
+  document.querySelectorAll(".kpi b[data-v]").forEach(b=>{if(b.dataset.v!=="")count(b,+b.dataset.v,+b.dataset.d);});
+  drawChart(rows);
+  // efficiency per machine
+  const per={};rows.forEach(r=>{(per[r[1]]=per[r[1]]||[0,0])[0]+=r[2];per[r[1]][1]+=r[3];});
+  const eff=Object.entries(per).filter(([m,v])=>v[1]>50).map(([m,v])=>[m,v[0]/v[1],v[1]]).sort((a,b)=>b[1]-a[1]);
+  const mx=Math.max(...eff.map(e=>e[1]),1);
+  $("eff").innerHTML=eff.map(([m,e,h])=>`<div class="li"><span>${esc(m)}</span><div class="bar"><i style="width:${(e/mx*100).toFixed(0)}%;background:${e>17.5?"var(--red)":e>15.5?"var(--amb)":"var(--lime)"}"></i></div><b style="text-align:right">${e.toFixed(1)}</b></div>`).join("")||'<p class="note">Гайхамын өгөгдөл алга</p>';
+  $("fl").innerHTML=X.fluids.map(([n,u,p])=>`<div class="li" style="grid-template-columns:150px 1fr 150px"><span>${esc(n)}</span><div class="bar"><i style="width:${(u/p*100).toFixed(0)}%;background:var(--blue)"></i></div><b style="text-align:right">${fmt(u)} / ${fmt(p)} л</b></div>`).join("");
+  $("tun").textContent="ТҮ нийт "+(X.tu.own+X.tu.rent)+": өөрийн парк "+X.tu.own+" ("+X.tu.split.map(r=>r[0]+" ТҮ-1 "+r[1]+", ТҮ-2 "+r[2]+", ТҮ-3 "+r[3]).join("; ")+"), түрээсийн 3 техник "+X.tu.rent+". Антифризийг 12-р сарын ТҮ-3-д солино.";
+  {const cnt=(k)=>{const o={};vio.forEach(v=>{const key=k(v);(o[key]=o[key]||[0,0])[v[3]==="Утас"?1:0]++;});return Object.entries(o).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1]));};
+  const bars=(arr,btn,lim)=>{const mx=Math.max(1,...arr.map(a=>a[1][0]+a[1][1]));return arr.slice(0,lim).map(([k,[s,p]])=>`<div class="li" style="grid-template-columns:150px 1fr 70px">${btn?`<button class="opb" data-op="${esc(k)}">${esc(k)}</button>`:`<span>${esc(k)}</span>`}<div class="bar" style="display:flex"><i style="width:${s/mx*100}%;background:var(--red);border-radius:0"></i><i style="width:${p/mx*100}%;background:var(--amb);border-radius:0"></i></div><b style="text-align:right">${s+p}</b></div>`).join("")||'<p class="note">Зөрчил бүртгэгдээгүй</p>';};
+  $("vsub").innerHTML=`<span style="color:var(--red)">■</span> тамхи · <span style="color:var(--amb)">■</span> утас · баталгаажсан ${vio.length}`;
+  $("vop").innerHTML=bars(cnt(v=>v[5]),true,12);$("vteam").innerHTML=bars(cnt(v=>v[4]),false,8);
+  {const mm=cnt(v=>MN[+v[0].slice(5,7)]+" сар").sort((a,b)=>parseInt(a[0])-parseInt(b[0]));const mx=Math.max(1,...mm.map(a=>a[1][0]+a[1][1]));$("vmon").innerHTML=mm.map(([k,[s,p]])=>`<div class="col"><b>${s+p}</b><div class="cbar"><i style="height:${p/mx*100}%;background:var(--amb)"></i><i style="height:${s/mx*100}%;background:var(--red)"></i></div><span>${esc(k)}</span></div>`).join("")||'<p class="note">Зөрчил бүртгэгдээгүй</p>';}}
+  {const O=X.daily;$("dlsub").textContent=O.period+" · эх сурвалж: тээвэрлэлтийн хоногийн шуурхай мэдээ";
+  const st=O.wag.filter(w=>STN==="all"||w[0]===STN);
+  $("dlw").innerHTML="<thead><tr><th>Өртөө</th><th>Ачилт (вагон)</th><th>Буулгалт (вагон)</th></tr></thead><tbody>"+st.map(w=>`<tr><td>${w[0]}</td><td>${w[1]}</td><td>${w[2]}</td></tr>`).join("")+"</tbody>";
+}
+  {const T=X.tto;const rr=T.rows.filter(r=>inScope(r[0]));
+  $("tt").innerHTML="<thead><tr><th>Техник</th><th>Өртөө</th><th>Мото цаг</th><th>Ээлжид м/ц</th><th>Ээлжид өргөлт</th><th>Түлш</th><th>СКМ</th><th>Тайлбар</th></tr></thead><tbody>"+(rr.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[4])}</td><td>${fmt(r[1])}</td><td>${r[2]??"—"}</td><td>${r[8]??"—"}</td><td>${esc(r[3])}</td><td>${r[9]?`<button class="opb" data-op="${esc(r[9])}">${esc(r[9])}</button>`:"—"}</td><td style="text-align:left;white-space:normal">${r[10]?`<span class="pill" style="background:rgba(90,169,255,.16);color:var(--blue)">${esc(r[10])}</span> `:""}${r[6]?`<span class="pill bad">${esc(r[5])}</span>`:esc(r[5])}</td></tr>`).join(""))+"</tbody>";}
+  {const B={};Object.entries(X.lifts).forEach(([m,q])=>{const br=m.startsWith("К-")?"Kalmar DRU450":m.startsWith("XCMG")?"XCMG XCS4531K":"SANY RS45";const o=B[br]=B[br]||{n:0,mh:0,l:0,t:0,tmh:0};o.n++;o.mh+=q[0];o.l+=q[1];if(q[2]){o.t+=q[2];o.tmh+=q[0];}});
+  $("brand").innerHTML="<thead><tr><th>Брэнд</th><th>Техник</th><th>Мото цаг</th><th>Өргөлт</th><th>Өргөсөн тонн</th><th>Нэг техникт дундаж тонн</th><th>тн/өргөлт</th><th>тн/м.ц</th><th>өргөлт/м.ц</th></tr></thead><tbody>"+Object.entries(B).map(([b,o])=>`<tr><td>${b}</td><td>${o.n}</td><td>${fmt(o.mh)}</td><td>${fmt(o.l)}</td><td>${o.t?fmt(o.t):"тоолдоггүй"}</td><td>${o.t?fmt(o.t/o.n):"—"}</td><td>${o.t?(o.t/o.l).toFixed(1):"—"}</td><td>${o.t?fmt(o.t/o.tmh):"—"}</td><td>${(o.l/o.mh).toFixed(1)}</td></tr>`).join("")+"</tbody>";
+  const k=B["Kalmar DRU450"],s=B["SANY RS45"];$("brandn").textContent=`Kalmar нэг мото цагт ${fmt(k.t/k.tmh)} тонн өргөсөн нь SANY-гаас (${fmt(s.t/s.tmh)} тн) ${(k.t/k.tmh/(s.t/s.tmh)).toFixed(1)} дахин их; нэг өргөлтийн дундаж жин Kalmar ${(k.t/k.l).toFixed(1)} тн, SANY ${(s.t/s.l).toFixed(1)} тн. Хүнд ачаатай чингэлгийг голдуу Kalmar өргөж байна.`;}
+  // table
+  $("tbl").innerHTML=`<thead><tr><th>Техник</th><th>Одоогийн м/ц</th><th>ТҮ</th><th>Засвар</th><th>Нээлттэй</th><th>Дугуй (ш)</th><th>Өргөлт*</th><th>Тонн*</th><th>тн/өргөлт</th><th>тн/м.ц</th><th>өргөлт/м.ц</th><th>Бусад брэндээс<br>өргөлт/м.ц</th><th>Бусад брэндээс<br>тн/м.ц</th><th>СКМ</th><th>Дараагийн ТҮ</th><th>Үлдсэн</th></tr></thead><tbody>`+mrows.map(m=>{const r=-m[13];const c=r<0?"bad":r<150?"warn":"ok";return `<tr class="${SEL===m[0]?"sel":""}"><td>${esc(m[0])}</td><td>${fmt(m[1])}</td><td>${m[2]}</td><td>${m[6]}</td><td>${m[7]}</td><td>${m[9]}</td>${(()=>{const q=LF[m[0]];const hc=(v,a,b)=>v>=b?"bad":v>=a?"warn":"ok";const bk=n=>n[0]==="К"?"К":n.slice(0,4);const BA=(()=>{let s={};for(const [n,x] of Object.entries(LF))if(x&&x[2]&&n!==m[0]&&bk(n)==="К"){const o=s.К??={t:0,l:0,h:0};o.t+=x[2];o.l+=x[1];o.h+=x[0];}return s;})().К;const rc=(v,avg)=>avg?hc(v/avg,1.05,1.1):"ok";const tm=q&&q[2]?rc(q[2]/q[0],BA&&BA.t/BA.h):"ok";return q?`<td>${fmt(q[1])}</td><td>${q[2]?`<span class="pill ${q[2]>=4e6||tm==="bad"?"bad":tm}">${fmt(q[2])}</span>`:"—"}</td><td>${q[2]?`<span class="pill ${rc(q[2]/q[1],BA&&BA.t/BA.l)}">${(q[2]/q[1]).toFixed(1)}</span>`:"—"}</td><td>${q[2]?`<span class="pill ${rc(q[2]/q[0],BA&&BA.t/BA.h)}">${fmt(q[2]/q[0])}</span>`:"—"}</td><td>${(q[1]/q[0]).toFixed(1)}</td>${(()=>{let L0=0,H0=0,T0=0,H1=0;for(const [n,x] of Object.entries(LF))if(x&&bk(n)!==bk(m[0])){L0+=x[1];H0+=x[0];if(x[2]){T0+=x[2];H1+=x[0];}}const pc=(v,a)=>{if(!a)return "—";const p=(v/a-1)*100;return `<span class="pill ${p>=10?"bad":p>=0?"warn":"ok"}">${p>=0?"+":""}${p.toFixed(0)}%</span>`;};return `<td>${pc(q[1]/q[0],H0&&L0/H0)}</td><td>${q[2]?pc(q[2]/q[0],H1&&T0/H1):"—"}</td>`})()}`:"<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>"})()}<td><div class="ops">${((X.ops||{})[m[0]]||[]).map(n=>`<button data-op="${esc(n)}">${esc(n)}</button>`).join("")||"—"}</div></td>${m[12]==null?`<td>${esc(m[11])}</td><td><span class="pill warn">м/ц тодруулах</span></td>`:`<td>${esc(m[11])} @ ${fmt(m[12])}</td><td><span class="pill ${c}">${r<0?"хэтэрсэн "+fmt(-r):fmt(r)}</span></td>`}</tr>`;}).join("")+"</tbody>";
+  // heatmap
+  const ci=D.cols.map((c,i)=>[c,i]).filter(([c])=>inScope(c));
+  const all=Object.values(D.sys).flatMap(a=>ci.map(([c,i])=>a[i]));const hmx=Math.max(...all,1);
+  $("hm").innerHTML=`<thead><tr><th>Систем</th>${ci.map(([c])=>`<th>${esc(c.replace("XCMG-","X").replace("SANY-","S"))}</th>`).join("")}</tr></thead><tbody>`+Object.entries(D.sys).map(([s,a])=>`<tr><td>${esc(s)}</td>${ci.map(([c,i])=>{const v=a[i];return `<td style="background:rgba(226,54,60,${(v/hmx*.75).toFixed(2)})">${v||""}</td>`;}).join("")}</tr>`).join("")+"</tbody>";
+}
+function drawChart(rows){
+  const s=$("ch");const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const months=["02","03","04","05","06","07","08","09","10","11"];
+  const mh=months.map(m=>rows.filter(r=>r[0]===m).reduce((a,r)=>a+r[3],0));
+  const fu=months.map(m=>rows.filter(r=>r[0]===m).reduce((a,r)=>a+r[2],0));
+  const pl=46,pr=50,pt=14,pb=28,iw=W-pl-pr,ih=H-pt-pb;
+  const mxh=Math.max(...mh,1)*1.12,mxf=Math.max(...fu,1)*1.12;
+  const bw=iw/months.length;
+  let g="";
+  for(let i=0;i<=4;i++){const y=pt+ih*i/4;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.07)"/>`;
+    if(W>520){g+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" fill="#93a1ad" font-size="11">${fmt(mxh*(1-i/4))}</text><text x="${W-pr+8}" y="${y+4}" fill="#f2b33d" font-size="11">${fmt(mxf*(1-i/4)/1000)}k</text>`;}}
+  months.forEach((m,i)=>{const h=mh[i]/mxh*ih,x=pl+i*bw+bw*.2,w=bw*.6;
+    g+=`<rect x="${x}" y="${pt+ih}" width="${w}" height="0" rx="5" fill="url(#gb)"><animate attributeName="y" to="${pt+ih-h}" dur=".8s" begin="${.3+i*.05}s" fill="freeze" calcMode="spline" keySplines=".16 1 .3 1"/><animate attributeName="height" to="${h}" dur=".8s" begin="${.3+i*.05}s" fill="freeze" calcMode="spline" keySplines=".16 1 .3 1"/><title>${MN[+m]} сар: ${fmt(mh[i])} м/ц, ${fmt(fu[i])} л</title></rect>`;
+    g+=`<text x="${pl+i*bw+bw/2}" y="${H-8}" text-anchor="middle" fill="#93a1ad" font-size="11">${W>520?MN[+m]+" сар":m}</text>`;});
+  const pts=months.map((m,i)=>[pl+i*bw+bw/2,pt+ih-fu[i]/mxf*ih]);
+  const d="M"+pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" L");
+  g+=`<path d="${d}" fill="none" stroke="#f2b33d" stroke-width="2.5" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" to="0" dur="1.2s" begin=".6s" fill="freeze"/></path>`;
+  g+=pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="#0f151b" stroke="#f2b33d" stroke-width="2"/>`).join("");
+  s.innerHTML=`<defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#2b5f99"/></linearGradient></defs>`+g;
+}
+$("mlist").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;SEL=b.dataset.m;if(SEL!=="all")STN="all";syncSt();renderSide();render();});
+function syncSt(){document.querySelectorAll("#st button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===STN));}
+$("st").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;STN=b.dataset.s;SEL="all";syncSt();renderSide();render();});
+const ro=new ResizeObserver(()=>drawChart(D.monthly.filter(r=>inScope(r[1]))));ro.observe($("ch"));
+renderSide();render();
+}
+</script>
+<script>
+{const src=new TextDecoder().decode(Uint8Array.from(atob(document.getElementById("hrsrc").textContent.trim()),c=>c.charCodeAt(0)));let url=null;const f=document.getElementById("hrf");f.addEventListener("load",()=>{f.dataset.ok=1;});
+function show(t){if(t==="hr")return;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));document.getElementById("tab-tech").hidden=t!=="tech";document.getElementById("tab-hr").hidden=t!=="hr";if(t==="hr"&&!url){url=1;f.srcdoc=src;}}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b)show(b.dataset.t);});
+window.openPerson=n=>{show("hr");const go=()=>f.contentWindow.postMessage({open:n},"*");if(f.dataset.ok)go();else f.addEventListener("load",()=>setTimeout(go,300),{once:true});};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-op]");if(b)openPerson(b.dataset.op);});}
+</script></body>
+</html>
