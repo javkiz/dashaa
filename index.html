@@ -166,7 +166,7 @@ function drawChart(rows){
     g+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" fill="#8fbff5" font-size="${fs}">${fmt(sh*i)}</text><text x="${W-pr+8}" y="${y+4}" fill="#f2b33d" font-size="${fs}">${fmt(sf*i)}</text>`;}
   months.forEach((m,i)=>{const h=mh[i]/mxh*ih,x=pl+i*bw+bw*.18,w=bw*.64,cx=pl+i*bw+bw/2;
     g+=`<rect x="${x}" y="${pt+ih}" width="${w}" height="0" rx="4" fill="url(#gb)"><animate attributeName="y" to="${pt+ih-h}" dur=".8s" begin="${.3+i*.05}s" fill="freeze" calcMode="spline" keySplines=".16 1 .3 1"/><animate attributeName="height" to="${h}" dur=".8s" begin="${.3+i*.05}s" fill="freeze" calcMode="spline" keySplines=".16 1 .3 1"/><title>${MN[+m]} сар: ${fmt(mh[i])} м/ц, ${fmt(fu[i])} л${mh[i]?", "+(fu[i]/mh[i]).toFixed(1)+" л/м.ц":""}</title></rect>`;
-    if(mh[i])g+=`<text x="${cx}" y="${h>22?pt+ih-h+14:pt+ih-h-5}" text-anchor="middle" fill="${h>22?"#fff":"#8fbff5"}" font-size="${fs}" font-weight="700">${fmt(mh[i])}</text>`;
+    if(mh[i])g+=`<text x="${cx}" y="${h>22?pt+ih-8:pt+ih-h-5}" text-anchor="middle" fill="${h>22?"#fff":"#8fbff5"}" font-size="${fs}" font-weight="700">${fmt(mh[i])}</text>`;
     g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" fill="#93a1ad" font-size="${fs}">${nar?+m:MN[+m]+" сар"}</text>`;});
   const pts=months.map((m,i)=>[pl+i*bw+bw/2,Y(fu[i]/mxf)]);
   const d="M"+pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" L");
