@@ -117,7 +117,7 @@ const $=id=>document.getElementById(id);
 const machs=D.mach.map(m=>m[0]);const LF=D.extra.lifts;
 function inScope(m){return (SEL==="all"||SEL===m)&&(STN==="all"||ST[m]===STN);}
 function renderSide(){
-  $("mlist").innerHTML=`<button class="mb" data-m="all" aria-pressed="${SEL==="all"}">Бүх техник <small>${machs.length}</small></button>`+["ГСӨ","ТТӨ"].map(s=>`<div class="sgh">${s} <small>${machs.filter(m=>ST[m]===s).length}</small></div>`+machs.filter(m=>ST[m]===s).map(m=>`<button class="mb ${m.startsWith("К-")?"bk":m.startsWith("XCMG")?"bx":"bs"}" data-m="${esc(m)}" aria-pressed="${SEL===m}"${RENT.has(m)?' style="opacity:.55" title="Түрээсийн техник — 2026.09.25-аас зогсоосон"':""}>${esc(m)} <small>${RENT.has(m)?"Түрээс · 09.25-аас зогссон":""}</small></button>`).join("")).join("");
+  $("mlist").innerHTML=`<button class="mb" data-m="all" aria-pressed="${SEL==="all"}">Бүх техник <small>${machs.length}</small></button>`+["ГСӨ","ТТӨ"].map(s=>`<div class="sgh">${s} <small>${machs.filter(m=>ST[m]===s).length}</small></div>`+machs.filter(m=>ST[m]===s).map(m=>`<button class="mb ${m.startsWith("К-")?"bk":m.startsWith("XCMG")?"bx":"bs"}" data-m="${esc(m)}" aria-pressed="${SEL===m}"${RENT.has(m)?' title="Түрээсийн техник — 2026.09.25-аас зогсоосон"':""}>${esc(m)} <small>${RENT.has(m)?"Түрээс":""}</small></button>`).join("")).join("");
 }
 function count(el,to,dec){const t0=performance.now(),d=900;const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=dec?(to*e).toFixed(dec):fmt(to*e);if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
 function render(){
