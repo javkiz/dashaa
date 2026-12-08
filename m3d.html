@@ -342,7 +342,7 @@ const KW=[[/твистлок/i,"Твистлок"],[/эргэх мотор|эр�
 const cv=$("cv"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
 const S=new THREE.Scene();
 const C=new THREE.PerspectiveCamera(36,1,.1,300);C.position.set(12,7.5,14);
-const O=new OrbitControls(C,cv);O.target.set(.8,2.6,0);O.enableDamping=true;O.autoRotate=true;O.autoRotateSpeed=.5;O.minDistance=4;O.maxDistance=50;
+const O=new OrbitControls(C,cv);O.target.set(.8,2.6,0);O.enableDamping=true;O.autoRotate=true;O.autoRotateSpeed=.5;O.minDistance=1.2;O.maxDistance=50;O.zoomToCursor=true;O.zoomSpeed=.35;/* 12.08: курсор руу жижиг алхмаар zoom */
 cv.addEventListener("pointerdown",()=>O.autoRotate=false);
 S.add(new THREE.HemisphereLight(0xffffff,0xb9c0c8,1.6));const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(6,14,9);S.add(dl);
 {const g=new THREE.CircleGeometry(11,72);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xe3e6ea,transparent:true,opacity:.6}));m.rotation.x=-Math.PI/2;m.position.y=-.005;S.add(m);
