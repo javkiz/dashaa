@@ -366,8 +366,10 @@ const C=new THREE.PerspectiveCamera(36,1,.1,300);C.position.set(12,7.5,14);
 const O=new OrbitControls(C,cv);O.target.set(.8,2.6,0);O.enableDamping=true;O.autoRotate=true;O.autoRotateSpeed=.5;O.minDistance=1.2;O.maxDistance=50;O.zoomToCursor=true;O.zoomSpeed=.7;/* 12.08: курсор руу жижиг алхмаар zoom */
 cv.addEventListener("pointerdown",()=>O.autoRotate=false);
 S.add(new THREE.HemisphereLight(0xffffff,0xb9c0c8,1.6));const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(6,14,9);S.add(dl);
-{const g=new THREE.CircleGeometry(11,72);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xe3e6ea,transparent:true,opacity:.6}));m.rotation.x=-Math.PI/2;m.position.y=-.005;S.add(m);
- const gh=new THREE.PolarGridHelper(11,16,8,72,0xb5bcc4,0xc9ced5);gh.material.transparent=true;gh.material.opacity=.45;S.add(gh);}
+// 12.10: ажлын циклд машин явахыг газар, галт тэргийг эсрэг хөдөлгөж харуулна — WR (эргэлт, машины төвөөр) ⊃ WP (шилжилт)
+const WR=new THREE.Group(),WP=new THREE.Group();S.add(WR);WR.add(WP);
+{const g=new THREE.CircleGeometry(11,72);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xe3e6ea,transparent:true,opacity:.6}));m.rotation.x=-Math.PI/2;m.position.y=-.005;WP.add(m);
+ const gh=new THREE.PolarGridHelper(11,16,8,72,0xb5bcc4,0xc9ced5);gh.material.transparent=true;gh.material.opacity=.45;WP.add(gh);}
 // квад-утас: гурвалжны диагоналийг хасаж машины зураг шиг тор гаргана
 const WC=new Map();
 function qwire(geo){if(WC.has(geo))return WC.get(geo);
@@ -600,15 +602,98 @@ function pose(){boom.rotation.z=ST.ang*Math.PI/180;inner.position.x=ST.ext;link(
   if(damp.length){sp.updateMatrixWorld();damp.forEach((m,i)=>{const s=i?-1:1;link(m,inner.localToWorld(new THREE.Vector3(8.45,-.42,s*.3)),sp.localToWorld(new THREE.Vector3(0,-.72,s*.17)));});}
   tel.forEach((t,i)=>{const s=i?-1:1,a=s*.4,b=s*h;t.position.set(s*.12,0,(a+b)/2);t.quaternion.identity();t.scale.set(1,1,Math.abs(b-a));});
   link(ssc[0],[.3,-1.35,-.5],[.3,-1.5,.6+ST.ss]);link(ssc[1],[-.3,-1.35,.5],[-.3,-1.5,-.6+ST.ss]);}
-$("ctl").innerHTML=CTL.map(([k,l,a,b,st,u])=>`<label class="ctl"><span>${l}</span><input type="range" min="${a}" max="${b}" step="${st}" value="${ST[k]}" data-k="${k}"><span id="v_${k}"></span></label>`).join("")+`<div class="btns"><button id="cyc" aria-pressed="false">▶ Ажлын цикл</button><button id="rst">Анхны байрлал</button></div>`;
+$("ctl").innerHTML=CTL.map(([k,l,a,b,st,u])=>`<label class="ctl"><span>${l}</span><input type="range" min="${a}" max="${b}" step="${st}" value="${ST[k]}" data-k="${k}"><span id="v_${k}"></span></label>`).join("")+`<div class="btns"><button id="cyc" aria-pressed="false">▶ Ажлын цикл</button><button id="rst">Анхны байрлал</button><span id="cys" style="margin-left:8px;font-size:12px;color:#3b4bd8"></span></div>`;
 const showV=()=>{for(const [k,,,,,u] of CTL)$("v_"+k).textContent=(k==="len"?(ST.len<9?"20′":"40′"):(+ST[k]).toFixed(k==="ss"||k==="ext"?2:0)+u);};
 $("ctl").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;ST[k]=+e.target.value;CYC=false;$("cyc").setAttribute("aria-pressed",false);pose();showV();});
 let CYC=false,ct0=0;
-$("cyc").onclick=()=>{CYC=!CYC;ct0=clk.getElapsedTime();$("cyc").setAttribute("aria-pressed",CYC);};
-$("rst").onclick=()=>{Object.assign(ST,{ang:12,ext:0,rot:0,ss:0,len:6.06});CYC=false;$("cyc").setAttribute("aria-pressed",false);syncCtl();pose();};
 const syncCtl=()=>{for(const i of $("ctl").querySelectorAll("input"))i.value=ST[i.dataset.k];showV();};
-function cycle(t){const T=16,u=(t%T)/T,sm=x=>x<0?0:x>1?1:x*x*(3-2*x),seg=(a,b)=>sm((u-a)/(b-a));
-  ST.len=6.06+6.13*(seg(.0,.1)-seg(.9,1));ST.ang=12+33*(seg(.1,.3)-seg(.7,.85));ST.ext=5.5*(seg(.25,.45)-seg(.6,.8));ST.rot=60*(seg(.35,.5)-seg(.55,.7));ST.ss=.6*(seg(.4,.5)-seg(.55,.65));syncCtl();pose();}
+// ===== 12.10: Ажлын цикл — галт тэрэг ирж, ЧА вагоноос 20′ чингэлэг авч, эргэж, талбайд буулгана =====
+const YD=new THREE.Group();WP.add(YD);YD.visible=false;{const g=new THREE.GridHelper(160,80,0xaab2bb,0xc9ced5);g.material.transparent=true;g.material.opacity=.5;g.position.y=.01;YD.add(g);}const TRN=new THREE.Group();YD.add(TRN);
+function MK(geo,c,pos,par,lo=.5){const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.85}));m.position.set(...pos);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:DEF,transparent:true,opacity:lo})));par.add(m);return m;}
+const CH=2.59,DECK=1.15,CC=[0xc8463d,0x2f6fd6,0xd99a1e,0x3a9a5a,0x7a7f87,0xb5562a];
+for(const x of [-.76,.76])MK(new THREE.BoxGeometry(.08,.16,240),0x6b7076,[x,.08,0],YD,.2);
+{const sl=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,.12,.25),new THREE.MeshStandardMaterial({color:0x8a7a66,roughness:1}),200);const o=new THREE.Object3D();for(let i=0;i<200;i++){o.position.set(0,.03,-120+i*1.2);o.updateMatrix();sl.setMatrixAt(i,o.matrix);}YD.add(sl);}
+// 12.10: галт тэрэг — Kalmar-ын загвар шиг нарийвчилсан (зүтгүүр, вагоны тэрэг/дугуй, чингэлгийн хавирга, булангийн цутгамал, хаалганы түгжээ)
+const TM=new Map(),tmat=c=>{if(!TM.has(c))TM.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.8}));return TM.get(c);};
+const ELM=new THREE.LineBasicMaterial({color:DEF,transparent:true,opacity:.35});
+function AD(par,geo,c,pos,rot){const m=new THREE.Mesh(geo,tmat(c));m.position.set(...pos);if(rot)m.rotation.set(...rot);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),ELM));par.add(m);return m;}
+const RZ2=[0,0,Math.PI/2],RX2=[Math.PI/2,0,0];
+function makeCont(c){const g=new THREE.Group(),dk=new THREE.Color(c).multiplyScalar(.78).getHex();
+  AD(g,new THREE.BoxGeometry(2.32,CH-.12,5.9),c,[0,0,0]);
+  const n=26,im=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,CH-.3,.11),tmat(dk),n*2+8),o=new THREE.Object3D();let i=0;
+  for(const x of [-1.175,1.175])for(let k=0;k<n;k++){o.position.set(x,0,-2.72+k*5.44/(n-1));o.updateMatrix();im.setMatrixAt(i++,o.matrix);}
+  for(let k=0;k<8;k++){o.position.set(-1.0+k*2/7,0,-2.96);o.updateMatrix();im.setMatrixAt(i++,o.matrix);}g.add(im);
+  for(const y of [-CH/2+.07,CH/2-.07])for(const x of [-1.17,1.17])AD(g,new THREE.BoxGeometry(.1,.14,6.06),0x3a3f45,[x,y,0]);
+  for(const y of [-CH/2+.07,CH/2-.07])for(const z of [-2.98,2.98])AD(g,new THREE.BoxGeometry(2.44,.14,.1),0x3a3f45,[0,y,z]);
+  for(const x of [-1.17,1.17])for(const z of [-2.98,2.98]){AD(g,new THREE.BoxGeometry(.12,CH,.12),0x3a3f45,[x,0,z]);for(const y of [-CH/2+.09,CH/2-.09])AD(g,new THREE.BoxGeometry(.18,.18,.18),0x22262b,[x,y,z]);}
+  for(const x of [-.8,-.3,.3,.8]){AD(g,new THREE.CylinderGeometry(.025,.025,CH-.3,6),0xc3c8ce,[x,0,3.04]);for(const y of [-.6,.6])AD(g,new THREE.BoxGeometry(.1,.08,.05),0x9aa1a8,[x+.07,y,3.06]);}
+  AD(g,new THREE.BoxGeometry(.01,CH-.3,.01),0x22262b,[0,0,3.04]);
+  return g;}
+const WH0=.63;
+function bogie(par,z,axles,wr,fw,col){const b=new THREE.Group();b.position.z=z;par.add(b);
+  AD(b,new THREE.BoxGeometry(fw,.32,Math.abs(axles[0])*2+1.2),col,[0,WH0+.18,0]);
+  for(const x of [-1.0,1.0])AD(b,new THREE.BoxGeometry(.14,.42,Math.abs(axles[0])*2+1.4),0x24282d,[x,WH0+.05,0]);
+  for(const az of axles){AD(b,new THREE.CylinderGeometry(.08,.08,1.95,10),0x60666d,[0,WH0,az],RZ2);
+    for(const x of [-.76,.76]){AD(b,new THREE.CylinderGeometry(wr,wr,.13,22),0x2f343a,[x,WH0+wr-.475,az],RZ2);AD(b,new THREE.CylinderGeometry(wr+.05,wr+.05,.03,22),0x1d2126,[x*.95,WH0+wr-.475,az],RZ2);}
+    for(const x of [-1.08,1.08])AD(b,new THREE.BoxGeometry(.16,.24,.3),0x3d4249,[x,WH0,az]);}
+  for(const x of [-.9,.9])AD(b,new THREE.CylinderGeometry(.11,.11,.34,10),0xb5562a,[x,WH0+.38,0]);return b;}
+const WZ=[-25.8,-11.3,3.2,17.7],CONT=[];let TGT=null;
+WZ.forEach((z,k)=>{const g=new THREE.Group();g.position.z=z;TRN.add(g);
+  AD(g,new THREE.BoxGeometry(2.8,.12,13.6),0x5a6068,[0,DECK-.06,0]);
+  for(const x of [-1.34,1.34])AD(g,new THREE.BoxGeometry(.1,.45,13.6),0x3d4249,[x,DECK-.32,0]);
+  AD(g,new THREE.BoxGeometry(.55,.55,13.2),0x3d4249,[0,DECK-.4,0]);
+  for(let j=-5;j<=5;j++)AD(g,new THREE.BoxGeometry(2.6,.18,.1),0x464c53,[0,DECK-.2,j*1.2]);
+  for(const sg of [-1,1]){bogie(g,sg*4.6,[-.9,.9],.475,2.2,0x2b2f35);
+    AD(g,new THREE.CylinderGeometry(.09,.09,.55,10),0xb0b5bb,[0,DECK-.45,sg*7.0],RX2);AD(g,new THREE.BoxGeometry(.34,.3,.2),0x8a9098,[0,DECK-.45,sg*7.3]);
+    for(const x of [-1.05,1.05])for(const dz of [-6.62,-.18,.18,6.62])if(Math.sign(dz)===sg||Math.abs(dz)<1)AD(g,new THREE.BoxGeometry(.14,.12,.14),0xe8a317,[x,DECK+.06,dz]);}
+  for(const dz of [-3.2,3.2]){const c=makeCont(CC[(k*2+(dz>0))%CC.length]);c.position.set(0,DECK+CH/2,z+dz);TRN.add(c);CONT.push(c);if(k===2&&dz<0)TGT=c;}});
+// Зүтгүүр (2ТЭ116 маягийн, ногоон + шар зурвас)
+{const LG=new THREE.Group();LG.position.z=17.7+6.8+9.2;TRN.add(LG);const GR=0x2e7d4f,YL=0xf0c419,GL=0xbcd7ea,DK=0x2a2e33;
+  AD(LG,new THREE.BoxGeometry(3.0,.5,18),DK,[0,1.45,0]);
+  AD(LG,new THREE.BoxGeometry(2.5,2.4,12.6),GR,[0,2.9,-2.0]);AD(LG,new THREE.BoxGeometry(2.52,.28,12.62),YL,[0,2.05,-2.0]);
+  AD(LG,new THREE.BoxGeometry(3.0,2.9,3.6),GR,[0,3.15,6.6]);AD(LG,new THREE.BoxGeometry(3.02,.32,3.62),YL,[0,2.15,6.6]);
+  AD(LG,new THREE.BoxGeometry(3.0,.3,3.8),0x4a5058,[0,4.75,6.6]);
+  AD(LG,new THREE.BoxGeometry(2.5,.95,.06),GL,[0,3.95,8.42]);for(const x of [-1.51,1.51])AD(LG,new THREE.BoxGeometry(.06,.85,1.3),GL,[x,3.95,7.0]);
+  AD(LG,new THREE.BoxGeometry(3.0,1.1,.5),GR,[0,2.25,8.6]);for(const x of [-.95,.95])AD(LG,new THREE.CylinderGeometry(.14,.14,.08,14),0xfff4c2,[x,2.4,8.88],RX2);
+  for(let k=0;k<4;k++)AD(LG,new THREE.CylinderGeometry(.5,.5,.18,18),DK,[0,4.18,-7.4+k*2.4]);AD(LG,new THREE.CylinderGeometry(.13,.13,.5,10),0x555b62,[0,4.3,2.6]);
+  for(const x of [-1.42,1.42]){AD(LG,new THREE.CylinderGeometry(.03,.03,12.2,6),0xd0d4d8,[x,3.25,-2.0],RX2);for(let k=0;k<7;k++)AD(LG,new THREE.CylinderGeometry(.025,.025,.5,6),0xd0d4d8,[x,3.0,-8.0+k*2]);}
+  AD(LG,new THREE.BoxGeometry(2.4,.9,5),DK,[0,.95,0]);AD(LG,new THREE.BoxGeometry(2.6,.35,.6),0x8a9098,[0,1.2,9.2]);
+  for(const sg of [-1,1])bogie(LG,sg*5.6,[-1.6,0,1.6],.525,2.5,DK);}
+const BASE=makeCont(0x7a7f87);BASE.visible=false;YD.add(BASE);// буулгах газар доод чингэлэг (сум хүрэхгүй бол овоолно)
+const TG0=TGT.position.clone();
+const spAt=(a,e)=>{Object.assign(ST,{ang:a,ext:e,rot:0,ss:0,len:6.06});pose();return ssg.localToWorld(new THREE.Vector3(0,-.25,0));};
+const solve=(e,y)=>{let lo=2,hi=60;if(spAt(lo,e).y>y)return null;for(let i=0;i<32;i++){const m=(lo+hi)/2;if(spAt(m,e).y<y)lo=m;else hi=m;}return (lo+hi)/2;};
+let CP=null;
+// Машины замнал (талбайн координат): [зай (− = ухрах), муруйлт κ]. Хойд дугуйгаар залдаг — машин шиг ухарч эргэнэ.
+const WB=6.25,RR=9,QA=Math.PI/2*RR;
+function plan(x0){const segs=[[12,0],[-QA,-1/RR],[QA,1/RR],[2.5,0]];const pts=[];let x=x0,z=0,th=0,S0=0;const N=60;pts.push({s:0,x,z,th,k:0,d:0});
+  for(const [L,k] of segs){const n=Math.max(2,Math.round(Math.abs(L)/.25)),ds=L/n;for(let i=0;i<n;i++){th+=ds*k/2;x+=ds*Math.cos(th);z-=ds*Math.sin(th);th+=ds*k/2;S0+=Math.abs(ds);pts.push({s:S0,x,z,th,k,d:Math.sign(ds)});}}return pts;}
+function at(P,s){let i=1;while(i<P.length-1&&P[i].s<s)i++;const a=P[i-1],b=P[i],f=b.s>a.s?Math.min(1,Math.max(0,(s-a.s)/(b.s-a.s))):0;return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,th:a.th+(b.th-a.th)*f,k:b.k,d:b.d};}
+const SB=[0,12,12+QA,12+2*QA,12+2*QA+2.5];
+function cyPlan(){const e1=1.5,aP=solve(e1,DECK+CH)??2,pP=spAt(aP,e1);let e2=1.0,aD=solve(e2,CH),stack=false;if(aD===null){aD=solve(e2,2*CH)??2;stack=true;}const pD=spAt(aD,e2);
+  const x0=-pP.x-12;const PT=plan(x0);const f=PT[PT.length-1],c=Math.cos(f.th),sn=Math.sin(f.th);
+  BASE.position.set(f.x+pD.x*c+pD.z*sn,CH/2,f.z-pD.x*sn+pD.z*c);BASE.rotation.y=f.th;
+  CP={e1,aP,pP,e2,aD,pD,stack,PT};Object.assign(ST,{ang:12,ext:0,rot:0,ss:0,len:6.06});pose();}
+let PH=-1;const QB=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2),UY=new THREE.Vector3(0,1,0),q1=new THREE.Quaternion(),q2=new THREE.Quaternion();
+function place(m){WR.rotation.y=-m.th;WP.position.set(-m.x,0,-m.z);}
+function wheelsAt(s,m){const spin=s/RT;wheels.forEach((w,i)=>{q2.setFromAxisAngle(UY,spin);const rear=i>=4;q1.setFromAxisAngle(UY,rear?-Math.atan(WB*m.k):0);w.quaternion.copy(q1).multiply(QB).multiply(q2);});}
+function cyReset(){WR.rotation.y=0;WP.position.set(0,0,0);YD.visible=false;BASE.visible=false;TRN.add(TGT);TGT.position.copy(TG0);TGT.rotation.set(0,0,0);TRN.position.z=0;PH=-1;wheels.forEach(w=>w.quaternion.copy(QB));}
+$("cyc").onclick=()=>{CYC=!CYC;ct0=clk.getElapsedTime();$("cyc").setAttribute("aria-pressed",CYC);
+  if(CYC){if(!CP)cyPlan();YD.visible=true;O.autoRotate=false;C.position.set(-14,16,30);O.target.set(4,2.5,0);}else{cyReset();pose();$("cys").textContent="";}};
+$("rst").onclick=()=>{CYC=false;cyReset();Object.assign(ST,{ang:12,ext:0,rot:0,ss:0,len:6.06});$("cyc").setAttribute("aria-pressed",false);$("cys").textContent="";syncCtl();pose();};
+function cycle(t){const T=44,u=(t%T)/T,sm=x=>x<0?0:x>1?1:x*x*(3-2*x),seg=(a,b)=>sm((u-a)/(b-a)),L=(a,b,s)=>a+(b-a)*s,P_=CP;
+  const ph=u<.36?0:u<.79?1:2;
+  if(ph!==PH){if(ph===0){cyReset();YD.visible=true;}else if(ph===1){TGT.position.set(0,-.25-CH/2,0);TGT.rotation.set(0,0,0);ssg.add(TGT);}else{WP.attach(TGT);}PH=ph;}
+  BASE.visible=P_.stack&&u>=.46;
+  TRN.position.z=L(-90,0,seg(0,.12));
+  // зам: урагш (.12–.26) → ухарч эргэх (.46–.58) → урагш эргэх (.58–.69) → шулуун (.69–.72)
+  const s=L(SB[0],SB[1],seg(.12,.26))+(SB[2]-SB[1])*seg(.46,.58)+(SB[3]-SB[2])*seg(.58,.69)+(SB[4]-SB[3])*seg(.69,.72);
+  const m=at(P_.PT,s);place(m);wheelsAt(12*seg(.12,.26)-QA*seg(.46,.58)+QA*seg(.58,.69)+2.5*seg(.69,.72),m);
+  const aH=P_.aP+12;
+  let a=L(12,aH,seg(.12,.24));a=L(a,P_.aP,seg(.26,.34));a=L(a,aH,seg(.38,.46));a=L(a,P_.aD,seg(.71,.78));a=L(a,P_.aD+12,seg(.81,.89));a=L(a,12,seg(.89,1));
+  let e=L(0,P_.e1,seg(.12,.24));e=L(e,P_.e2,seg(.71,.78));e=L(e,0,seg(.81,.95));
+  Object.assign(ST,{ang:a,ext:e,rot:0,ss:0,len:6.06});syncCtl();pose();
+  $("cys").textContent=u<.12?"Галт тэрэг чингэлэгтэй ирж байна":u<.26?"ЧА вагон руу явж байна":u<.34?"Спрейдерийг чингэлэг дээр суулгаж байна":u<.38?"Твистлок түгжив":u<.46?"Чингэлгийг вагоноос өргөж байна":u<.58?"Ухарч, эргэж байна":u<.72?"Талбай руу явж байна":u<.78?(P_.stack?"Чингэлэг дээр овоолж байна":"Газарт буулгаж байна"):u<.81?"Твистлок тайлав":"Буцаж байна";}
 
 // ---------- ажиллах зарчим ----------
 const bw=(x,y,z)=>boom.localToWorld(new THREE.Vector3(x,y,z));const iw=(x,y,z)=>inner.localToWorld(new THREE.Vector3(x,y,z));const sw=(x,y,z)=>spr.localToWorld(new THREE.Vector3(x,y,z));
